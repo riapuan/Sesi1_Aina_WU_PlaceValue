@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mission Thousand - Warm-up Game</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .transform-animation {
+            animation: pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: .7; transform: scale(1.05); }
+        }
+        .block-grid-100 {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            grid-template-rows: repeat(10, 1fr);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div class="max-w-3xl w-full bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-200">
+        
+        <!-- Header -->
+        <div class="bg-[#1E3A8A] p-6 text-white text-center">
+            <h1 class="text-2xl font-bold tracking-tight uppercase">Warm-up Game: Mission Thousand</h1>
+            <p class="text-blue-200 text-sm mt-1 uppercase tracking-widest">Mastering Place Value</p>
+        </div>
+
+        <!-- Content Area -->
+        <div class="p-8 flex flex-col items-center min-h-[450px]">
+            
+            <h2 id="stage-title" class="text-2xl font-bold text-[#1E3A8A] mb-2 text-center">Start Adventure</h2>
+            <p id="stage-instruction" class="text-slate-600 text-center mb-8 max-w-md">Click the button below to start your mission to collect 1,000!</p>
+
+            <!-- Visualization Area -->
+            <div id="viz-container" class="flex-grow flex items-center justify-center w-full bg-slate-50 rounded-2xl p-6 border-2 border-dashed border-slate-200 relative mb-8 min-h-[220px]">
+                <!-- Dynamic content appears here -->
+                <div id="viz-content" class="flex flex-wrap justify-center gap-3">
+                    <div class="text-slate-300 text-4xl font-bold italic uppercase tracking-tighter">Ready, Aina?</div>
+                </div>
+                
+                <!-- Animation Overlay -->
+                <div id="animation-overlay" class="hidden absolute inset-0 flex items-center justify-center bg-white/80 z-10 rounded-2xl">
+                    <span class="text-2xl font-bold text-[#10B981] transform-animation uppercase">Transformation!</span>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="w-full flex flex-col items-center">
+                <div id="progress-container" class="hidden mb-4 text-lg font-semibold bg-slate-100 px-6 py-2 rounded-full border border-slate-200">
+                    Progress: <span id="current-count" class="text-[#10B981]">0</span> / <span id="target-count">10</span> <span id="unit-name">Ones</span>
+                </div>
+                
+                <button id="action-btn" class="px-10 py-4 rounded-full font-bold text-lg shadow-lg transition-all active:scale-95 bg-[#1E3A8A] text-white hover:bg-blue-800">
+                    START
+                </button>
+                
+                <button id="reset-btn" class="hidden mt-4 text-slate-400 hover:text-red-500 underline text-sm transition-colors">
+                    Reset Game
+                </button>
+            </div>
+        </div>
+
+        <!-- Footer info -->
+        <div class="bg-slate-50 p-4 border-t border-slate-100 flex justify-between items-center px-8">
+            <span class="text-xs font-bold text-slate-400 uppercase tracking-widest">Lesson_Craft v2.0</span>
+            <div class="flex gap-2">
+                 <div id="dot-1" class="w-3 h-3 rounded-full bg-slate-200 transition-colors duration-500"></div>
+                 <div id="dot-2" class="w-3 h-3 rounded-full bg-slate-200 transition-colors duration-500"></div>
+                 <div id="dot-3" class="w-3 h-3 rounded-full bg-slate-200 transition-colors duration-500"></div>
+                 <div id="dot-4" class="w-3 h-3 rounded-full bg-slate-200 transition-colors duration-500"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State Management
+        let stage = 0;
+        let count = 0;
+        let isAnimating = false;
+
+        const stages = [
+            {
+                title: "Start Adventure",
+                instruction: "Click the button below to start your mission to collect 1,000!",
+                unitName: "",
+                target: 0
+            },
+            {
+                title: "Stage 1: Collecting Ones",
+                instruction: "Collect 10 Ones (Units) to create 1 Tens (Rod).",
+                unitName: "Ones",
+                target: 10
+            },
+            {
+                title: "Stage 2: Collecting Tens",
+                instruction: "Collect 10 Tens (Rods) to create 1 Hundreds (Flat).",
+                unitName: "Tens",
+                target: 10
+            },
+            {
+                title: "Stage 3: Collecting Hundreds",
+                instruction: "Collect 10 Hundreds (Flats) to create 1 Thousands (Cube).",
+                unitName: "Hundreds",
+                target: 10
+            },
+            {
+                title: "Mission Accomplished!",
+                instruction: "Aina successfully built 1 Thousands Cube containing 1,000 units!",
+                unitName: "Thousands",
+                target: 1
+            }
+        ];
+
+        // Element Selectors
+        const titleEl = document.getElementById('stage-title');
+        const instructionEl = document.getElementById('stage-instruction');
+        const vizContent = document.getElementById('viz-content');
+        const progressContainer = document.getElementById('progress-container');
+        const currentCountEl = document.getElementById('current-count');
+        const targetCountEl = document.getElementById('target-count');
+        const unitNameEl = document.getElementById('unit-name');
+        const actionBtn = document.getElementById('action-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const animationOverlay = document.getElementById('animation-overlay');
+
+        function updateUI() {
+            const current = stages[stage];
+            
+            // Text updates
+            titleEl.textContent = current.title;
+            instructionEl.textContent = current.instruction;
+            
+            // Button updates
+            if (stage === 0) {
+                actionBtn.textContent = "START";
+                actionBtn.className = "px-10 py-4 rounded-full font-bold text-lg shadow-lg transition-all active:scale-95 bg-[#1E3A8A] text-white hover:bg-blue-800";
+                progressContainer.classList.add('hidden');
+                resetBtn.classList.add('hidden');
+            } else if (stage === 4) {
+                actionBtn.textContent = "PLAY AGAIN";
+                actionBtn.className = "px-10 py-4 rounded-full font-bold text-lg shadow-lg transition-all active:scale-95 bg-indigo-600 text-white hover:bg-indigo-700";
+                progressContainer.classList.add('hidden');
+                resetBtn.classList.remove('hidden');
+            } else {
+                actionBtn.textContent = `ADD ${current.unitName.toUpperCase()}`;
+                actionBtn.className = "px-10 py-4 rounded-full font-bold text-lg shadow-lg transition-all active:scale-95 bg-[#10B981] text-white hover:bg-green-600 disabled:bg-slate-300";
+                progressContainer.classList.remove('hidden');
+                resetBtn.classList.remove('hidden');
+                currentCountEl.textContent = count;
+                targetCountEl.textContent = current.target;
+                unitNameEl.textContent = current.unitName;
+            }
+
+            // Dots update
+            for (let i = 1; i <= 4; i++) {
+                const dot = document.getElementById(`dot-${i}`);
+                if (stage >= i) {
+                    const colors = ['', 'bg-blue-500', 'bg-yellow-500', 'bg-green-500', 'bg-indigo-600'];
+                    dot.className = `w-3 h-3 rounded-full transition-colors duration-500 ${colors[i]}`;
+                } else {
+                    dot.className = "w-3 h-3 rounded-full bg-slate-200 transition-colors duration-500";
+                }
+            }
+
+            // Visualization update
+            renderBlocks();
+        }
+
+        function renderBlocks() {
+            vizContent.innerHTML = '';
+            
+            if (stage === 0) {
+                vizContent.innerHTML = '<div class="text-slate-300 text-4xl font-bold italic uppercase">Ready, Aina?</div>';
+                return;
+            }
+
+            if (stage === 4) {
+                vizContent.innerHTML = `
+                    <div class="flex flex-col items-center animate-bounce">
+                        <div class="w-40 h-40 bg-indigo-600 border-2 border-white shadow-2xl relative flex items-center justify-center">
+                            <div class="absolute inset-0 grid grid-cols-10 grid-rows-10 opacity-30">
+                                ${Array(100).fill('<div class="border border-white"></div>').join('')}
+                            </div>
+                            <span class="text-white font-black text-4xl z-10">1,000</span>
+                        </div>
+                        <p class="mt-4 font-bold text-indigo-700 uppercase tracking-widest">Thousands Cube!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Stages 1-3
+            for (let i = 0; i < count; i++) {
+                if (stage === 1) {
+                    const block = document.createElement('div');
+                    block.className = "w-8 h-8 bg-blue-500 border border-white shadow-sm transition-all duration-300 transform scale-100";
+                    vizContent.appendChild(block);
+                } else if (stage === 2) {
+                    const rod = document.createElement('div');
+                    rod.className = "w-4 h-24 bg-yellow-500 border border-white shadow-sm flex flex-col";
+                    for(let j=0; j<10; j++) {
+                        const segment = document.createElement('div');
+                        segment.className = "flex-1 border-b border-white/30";
+                        rod.appendChild(segment);
+                    }
+                    vizContent.appendChild(rod);
+                } else if (stage === 3) {
+                    const flat = document.createElement('div');
+                    flat.className = "w-20 h-20 bg-green-500 border border-white shadow-md block-grid-100";
+                    for(let j=0; j<100; j++) {
+                        const segment = document.createElement('div');
+                        segment.className = "border border-white/20";
+                        flat.appendChild(segment);
+                    }
+                    vizContent.appendChild(flat);
+                }
+            }
+        }
+
+        actionBtn.addEventListener('click', () => {
+            if (isAnimating) return;
+
+            if (stage === 4) {
+                stage = 0;
+                count = 0;
+                updateUI();
+                return;
+            }
+
+            if (stage === 0) {
+                stage = 1;
+                updateUI();
+                return;
+            }
+
+            const current = stages[stage];
+            if (count < current.target - 1) {
+                count++;
+                updateUI();
+            } else {
+                // Transform!
+                isAnimating = true;
+                actionBtn.disabled = true;
+                animationOverlay.classList.remove('hidden');
+                
+                setTimeout(() => {
+                    isAnimating = false;
+                    actionBtn.disabled = false;
+                    animationOverlay.classList.add('hidden');
+                    count = 0;
+                    stage++;
+                    updateUI();
+                }, 1000);
+            }
+        });
+
+        resetBtn.addEventListener('click', () => {
+            stage = 0;
+            count = 0;
+            isAnimating = false;
+            actionBtn.disabled = false;
+            animationOverlay.classList.add('hidden');
+            updateUI();
+        });
+
+        // Initialize UI
+        updateUI();
+    </script>
+</body>
+</html>
